@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>傩愈 · 心疫 | 情绪面具愈疗所</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', '华文楷书', 'Microsoft YaHei', serif;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 48px;
+            border: 1px solid rgba(255,215,150,0.4);
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3);
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        .screen {
+            padding: 30px 28px 40px;
+            color: #f9e7c2;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        h1 { font-size: 2.4rem; text-align: center; letter-spacing: 6px; margin-bottom: 10px; font-weight: 300; }
+        .sub { text-align: center; border-top: 1px solid #e6c8a0; border-bottom: 1px solid #e6c8a0; display: inline-block; width: auto; margin: 0 auto 25px; padding: 6px 20px; font-size: 0.9rem; }
+        .story-text {
+            background: rgba(0,0,0,0.5);
+            padding: 18px;
+            border-radius: 28px;
+            line-height: 1.7;
+            font-size: 1.05rem;
+            margin-bottom: 30px;
+            border-left: 5px solid #f4c542;
+        }
+        .question {
+            background: rgba(30,30,50,0.7);
+            border-radius: 32px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .q-title { font-size: 1.3rem; margin-bottom: 15px; font-weight: bold; }
+        .options { display: flex; flex-wrap: wrap; gap: 12px; }
+        .opt-btn {
+            background: #2c2c3a;
+            border: none;
+            color: #ffecb3;
+            padding: 10px 20px;
+            border-radius: 60px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1 0 auto;
+            text-align: center;
+        }
+        .opt-btn.selected {
+            background: #f4c542;
+            color: #1e1e2a;
+            box-shadow: 0 0 8px #ffb347;
+            font-weight: bold;
+        }
+        .next-btn, .restart-btn {
+            background: #e6b422;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.2rem;
+            border-radius: 60px;
+            font-weight: bold;
+            color: #1e1e2a;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: 0.2s;
+        }
+        .next-btn:hover, .restart-btn:hover { background: #ffcc55; transform: scale(0.98); }
+        .result-card {
+            text-align: center;
+            padding: 15px;
+        }
+        .mask-img {
+            width: 240px;
+            height: 240px;
+            object-fit: contain;
+            margin: 15px auto;
+            border-radius: 50%;
+            background: radial-gradient(circle, #f9e7c280, #00000080);
+            padding: 12px;
+            box-shadow: 0 0 30px rgba(230,180,70,0.5);
+        }
+        .blessing {
+            font-size: 1.4rem;
+            background: #00000066;
+            padding: 15px;
+            border-radius: 48px;
+            margin-top: 20px;
+            font-style: italic;
+        }
+        .hidden { display: none; }
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 12px;
+            color: #bba88a;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; } }
+        .fade-in { animation: fadeIn 0.8s ease; }
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <!-- 开场屏 -->
+    <div id="introScreen" class="screen fade-in">
+        <h1>傩 · 愈</h1>
+        <div style="text-align:center;"><span class="sub">心疫驱魔 · 面具通神</span></div>
+        <div class="story-text" id="storyText"></div>
+        <button class="next-btn" id="startBtn">进入戏楼 →</button>
+    </div>
+
+    <!-- 问卷屏（初始隐藏） -->
+    <div id="quizScreen" class="screen hidden">
+        <div id="questionsContainer"></div>
+        <button class="next-btn" id="submitQuiz">请傩神降谕</button>
+    </div>
+
+    <!-- 结果屏 -->
+    <div id="resultScreen" class="screen hidden">
+        <div class="result-card">
+            <h2>傩神赐面</h2>
+            <img id="resultMask" class="mask-img" src="" alt="面具">
+            <div id="resultBlessing" class="blessing"></div>
+            <button class="restart-btn" id="restartBtn">再问心疫</button>
+        </div>
+        <footer>面具由AI生成，仅作心灵隐喻，非医学诊断</footer>
+    </div>
+</div>
+
+<script>
+    // ---------- 故事剧本（打字机效果）----------
+    const fullStory = "夜深了，你独自经过学校废弃的旧戏楼。\n腐朽的木门吱呀一声自己打开……\n\n墙上挂满斑驳的傩戏面具，烛火无风自动。\n一个苍老的声音回荡：“孩子，你身上缠绕着‘黑雾之疫’——那是抑郁的千年恶鬼。\n选一面傩神面具，诚实地告诉我你的情绪，它会赐你驱疫咒语。”\n\n你深吸一口气，坐到了神台前……";
+    
+    // 情绪分值映射 (每题4个选项分别对应 anger, numb, sorrow, lonely, hope)
+    // 题目设计（共5题，每题分别测一种倾向，但综合计算总分最高者）
+    const questions = [
+        { text: "最近一周，你最多的感受是？", opts: ["无名怒火","麻木像块石头","想哭却哭不出","世界只剩我一个人","有一丝微弱的期待"] },
+        { text: "面对明天，你通常觉得？", opts: ["毁灭一切算了","无所谓，都一样","反正不会变好","没人能帮我","也许会有转机"] },
+        { text: "如果给痛苦画个形状，它更像？", opts: ["燃烧的火","厚重的灰雾","下不停的雨","深不见底的洞","被锁住的门——但钥匙还在"] },
+        { text: "你内心最渴望的是？", opts: ["被听见愤怒","彻底休息","痛痛快快哭一场","一个拥抱","一点微光"] },
+        { text: "当你看到傩戏面具时，第一感是？", opts: ["神秘而威严","空洞","悲伤","孤独","希望能保护我"] }
+    ];
+    // 选项对应的情绪权重 [愤怒,麻木,悲伤,孤独,希望]
+    const weightMap = [
+        [1,0,0,0,0],  // 愤怒
+        [0,1,0,0,0],  // 麻木
+        [0,0,1,0,0],  // 悲伤
+        [0,0,0,1,0],  // 孤独
+        [0,0,0,0,1]   // 希望
+    ];
+    
+    let userAnswers = [null,null,null,null,null]; // 每道题选的选项索引(0-4)
+    let currentQuestionIndex = 0;
+    let introDone = false;
+    
+    // 预定义面具资源 (你需要替换成自己的图片路径)
+    // 图片命名规则: mask_anger.png, mask_numb.png, mask_sorrow.png, mask_lonely.png, mask_hope.png
+    // 祝福语:
+    const maskData = {
+        anger: { img: "mask_anger.png", blessing: "傩神 · 炎帝祝曰：怒非恶，燃尽颓唐；化怒为勇，斩心魔。" },
+        numb: { img: "mask_numb.png", blessing: "傩神 · 玄冥祝曰：冰封非绝路，融雪即春。轻敲胸口，三下即醒。" },
+        sorrow: { img: "mask_sorrow.png", blessing: "傩神 · 女魃祝曰：泪为圣水，涤魂净魄。哭罢，便起身晒晒月光。" },
+        lonely: { img: "mask_lonely.png", blessing: "傩神 · 后土祝曰：独而不孤，大地为伴。你永远被土地拥抱。" },
+        hope: { img: "mask_hope.png", blessing: "傩神 · 句芒祝曰：微芒不灭，终成燎原。你已寻到第一缕光。" }
+    };
+    
+    // DOM 元素
+    const introScreen = document.getElementById('introScreen');
+    const quizScreen = document.getElementById('quizScreen');
+    const resultScreen = document.getElementById('resultScreen');
+    const storyTextDiv = document.getElementById('storyText');
+    const startBtn = document.getElementById('startBtn');
+    const questionsContainer = document.getElementById('questionsContainer');
+    const submitQuiz = document.getElementById('submitQuiz');
+    const restartBtn = document.getElementById('restartBtn');
+    const resultMask = document.getElementById('resultMask');
+    const resultBlessing = document.getElementById('resultBlessing');
+    
+    // 打字机效果
+    let i = 0;
+    function typeWriter() {
+        if (i < fullStory.length) {
+            storyTextDiv.innerHTML += fullStory.charAt(i);
+            i++;
+            setTimeout(typeWriter, 35);
+        }
+    }
+    typeWriter();
+    
+    // 动态生成问卷 (一次性展示全部题目，因为只有5题，简单)
+    function buildQuiz() {
+        questionsContainer.innerHTML = '';
+        questions.forEach((q, idx) => {
+            const qDiv = document.createElement('div');
+            qDiv.className = 'question';
+            qDiv.innerHTML = `<div class="q-title">${idx+1}. ${q.text}</div><div class="options" id="q${idx}Opts"></div>`;
+            questionsContainer.appendChild(qDiv);
+            const optsDiv = qDiv.querySelector('.options');
+            q.opts.forEach((opt, optIdx) => {
+                const btn = document.createElement('button');
+                btn.className = 'opt-btn';
+                btn.textContent = opt;
+                btn.dataset.qIdx = idx;
+                btn.dataset.optIdx = optIdx;
+                btn.addEventListener('click', (e) => {
+                    // 清除同组其他选中样式
+                    const parent = btn.parentElement;
+                    Array.from(parent.children).forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    userAnswers[idx] = optIdx;
+                });
+                optsDiv.appendChild(btn);
+            });
+        });
+    }
+    
+    // 计算最高分情绪
+    function computeDominantEmotion() {
+        let scores = [0,0,0,0,0]; // 愤怒 麻木 悲伤 孤独 希望
+        for(let i=0; i<userAnswers.length; i++) {
+            let ans = userAnswers[i];
+            if(ans !== null && ans >=0 && ans <=4) {
+                let w = weightMap[ans];
+                for(let j=0; j<5; j++) scores[j] += w[j];
+            }
+        }
+        // 处理全未选(理论上不会，但防御)
+        let maxScore = Math.max(...scores);
+        let maxIdx = scores.indexOf(maxScore);
+        const emotions = ['anger','numb','sorrow','lonely','hope'];
+        return emotions[maxIdx];
+    }
+    
+    // 展示结果
+    function showResult() {
+        const emotionKey = computeDominantEmotion();
+        const data = maskData[emotionKey];
+        resultMask.src = data.img;
+        resultBlessing.innerHTML = `“${data.blessing}”<br><span style="font-size:0.9rem;">将此面置于心口，默念三遍，黑雾渐散。</span>`;
+        introScreen.classList.add('hidden');
+        quizScreen.classList.add('hidden');
+        resultScreen.classList.remove('hidden');
+        resultScreen.classList.add('fade-in');
+    }
+    
+    // 检查问卷是否全部完成
+    function isQuizComplete() {
+        return userAnswers.every(a => a !== null);
+    }
+    
+    // 事件绑定
+    startBtn.onclick = () => {
+        introScreen.classList.add('hidden');
+        quizScreen.classList.remove('hidden');
+        buildQuiz();
+        quizScreen.classList.add('fade-in');
+    };
+    
+    submitQuiz.onclick = () => {
+        if(!isQuizComplete()) {
+            alert("请诚实地选择每一道情绪，傩神在等你。");
+            return;
+        }
+        showResult();
+    };
+    
+    restartBtn.onclick = () => {
+        // 重置
+        userAnswers = [null,null,null,null,null];
+        resultScreen.classList.add('hidden');
+        introScreen.classList.remove('hidden');
+        storyTextDiv.innerHTML = '';
+        i = 0;
+        typeWriter();
+        // 重置问卷显示
+        quizScreen.classList.add('hidden');
+        introScreen.classList.add('fade-in');
+    };
+    
+    // 防呆: 如果某些图片不存在，会显示空白，请确保图片按名字放置在同一目录
+</script>
+</body>
+</html>
